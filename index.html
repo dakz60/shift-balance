@@ -1,0 +1,674 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>Shift Balance</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo">SB</div>
+    <div>
+      <strong>Shift Balance</strong>
+      <small>SHIFT & INCOME MANAGER</small>
+    </div>
+  </div>
+
+  <nav>
+    <button class="nav active" data-page="home">⌂ ホーム</button>
+    <button class="nav" data-page="calendar">▦ カレンダー</button>
+    <button class="nav" data-page="payroll">▤ 給与明細</button>
+    <button class="nav" data-page="analysis">▥ 収入分析</button>
+    <button class="nav" data-page="leave">✓ 有給管理</button>
+    <button class="nav" data-page="settings">⚙ 設定</button>
+  </nav>
+
+  <div class="sidebar-bottom">
+    <small>Shift Balance v1.0</small>
+    <small>Local Storage Edition</small>
+  </div>
+</aside>
+
+<main>
+
+<header class="topbar">
+  <div>
+    <h1 id="pageTitle">ホーム</h1>
+    <p id="workplaceName">勤務先未設定</p>
+  </div>
+  <select id="yearSelect" aria-label="管理年"></select>
+</header>
+
+<!-- ホーム -->
+
+<section id="home" class="page active">
+
+  <div id="setupNotice" class="notice">
+    <strong>Shift Balanceへようこそ</strong>
+    <p>設定画面から時給・基本シフト・収入目標を登録してください。</p>
+    <button class="primary" data-go="settings">初期設定をする</button>
+  </div>
+
+  <div class="card hero">
+    <span class="muted">年間収入見込み（交通費込み）</span>
+    <div class="hero-amount" id="annualIncome">¥0</div>
+    <div class="progress">
+      <div id="annualProgress"></div>
+    </div>
+    <p id="annualProgressText" class="muted"></p>
+  </div>
+
+  <div class="stats-grid">
+
+    <div class="card stat">
+      <span>年間給与</span>
+      <strong id="annualSalary">¥0</strong>
+      <small>交通費を除く</small>
+    </div>
+
+    <div class="card stat">
+      <span>年間交通費</span>
+      <strong id="annualTravel">¥0</strong>
+    </div>
+
+    <div class="card stat">
+      <span>年間目標まで</span>
+      <strong id="goalRemaining">未設定</strong>
+    </div>
+
+    <div class="card stat">
+      <span>年間上限までの差額</span>
+      <strong id="limitRemaining">未設定</strong>
+    </div>
+
+    <div class="card stat">
+      <span>年間勤務時間</span>
+      <strong id="annualHours">0時間</strong>
+    </div>
+
+    <div class="card stat">
+      <span>最大3か月平均</span>
+      <strong id="maxAverage">¥0</strong>
+    </div>
+
+    <div class="card stat">
+      <span>給与確定済み</span>
+      <strong id="confirmedMonths">0 / 12</strong>
+    </div>
+
+    <div class="card stat">
+      <span>有給残日数</span>
+      <strong id="homeLeave">0日</strong>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h2>収入推移</h2>
+    <div id="homeChart" class="chart"></div>
+  </div>
+
+  <div class="card">
+    <h2>注意事項・警告</h2>
+    <div id="warnings"></div>
+  </div>
+
+</section>
+
+  <section id="calendar" class="page">
+
+  <div class="card">
+    <div class="section-header">
+      <button id="prevMonth">‹</button>
+      <h2 id="calendarTitle"></h2>
+      <button id="nextMonth">›</button>
+    </div>
+
+    <div class="stats-grid compact">
+      <div class="stat">
+        <span>月間収入</span>
+        <strong id="calendarIncome">¥0</strong>
+      </div>
+      <div class="stat">
+        <span>勤務時間</span>
+        <strong id="calendarHours">0時間</strong>
+      </div>
+      <div class="stat">
+        <span>勤務日数</span>
+        <strong id="calendarDays">0日</strong>
+      </div>
+      <div class="stat">
+        <span>月間上限まで</span>
+        <strong id="calendarRemaining">未設定</strong>
+      </div>
+    </div>
+
+    <div class="calendar-tools">
+      <button id="rangeOffButton">期間指定で休む</button>
+      <button id="todayButton">今月へ</button>
+    </div>
+
+    <div id="calendarGrid" class="calendar"></div>
+
+    <div class="legend">
+      <span class="legend-work">● 通常勤務</span>
+      <span class="legend-help">● ヘルプ</span>
+      <span class="legend-special">● 特別勤務</span>
+      <span class="legend-paid">● 有給</span>
+      <span class="legend-off">● 休み</span>
+    </div>
+
+    <p class="muted">
+      日付を押すと勤務内容を編集できます。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>週間勤務時間</h2>
+    <div id="weeklyTable"></div>
+  </div>
+
+</section>
+
+<section id="payroll" class="page">
+
+  <div class="card">
+    <h2>給与明細の登録</h2>
+    <p class="muted">
+      給与明細が発行されたら実際の支給額を登録してください。
+      登録済みの月は実績額を年間集計に使用します。
+    </p>
+
+    <label>対象勤務月</label>
+    <input type="month" id="payrollMonth">
+
+    <label>実際の支給日</label>
+    <input type="date" id="payrollDate">
+
+    <div class="form-grid">
+
+      <div>
+        <label>給与額（交通費・その他手当を除く）</label>
+        <input type="number" id="payrollSalary" min="0">
+      </div>
+
+      <div>
+        <label>交通費</label>
+        <input type="number" id="payrollTravel" min="0">
+      </div>
+
+      <div>
+        <label>その他手当・調整額</label>
+        <input type="number" id="payrollExtra">
+      </div>
+
+      <div>
+        <label>控除合計</label>
+        <input type="number" id="payrollDeduction" min="0">
+      </div>
+
+      <div>
+        <label>課税支給額（明細記載額・任意）</label>
+        <input type="number" id="payrollTaxable" min="0">
+      </div>
+
+    </div>
+
+    <label>メモ</label>
+    <textarea id="payrollMemo"></textarea>
+
+    <div class="preview">
+      <div>
+        <span>総支給額</span>
+        <strong id="payrollTotal">¥0</strong>
+      </div>
+      <div>
+        <span>手取り額</span>
+        <strong id="payrollNet">¥0</strong>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="savePayroll">給与明細を保存</button>
+      <button class="danger" id="deletePayroll">確定を取り消す</button>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h2>給与明細一覧</h2>
+    <div id="payrollList" class="table-wrap"></div>
+  </div>
+
+</section>
+
+<section id="analysis" class="page">
+
+  <div class="stats-grid">
+
+    <div class="card stat">
+      <span>勤務月ベースの年間収入</span>
+      <strong id="analysisWorkIncome">¥0</strong>
+    </div>
+
+    <div class="card stat">
+      <span>支給年ベースの課税給与（概算）</span>
+      <strong id="analysisTaxIncome">¥0</strong>
+    </div>
+
+    <div class="card stat">
+      <span>確定済み総支給額</span>
+      <strong id="analysisConfirmed">¥0</strong>
+    </div>
+
+    <div class="card stat">
+      <span>未確定収入見込み</span>
+      <strong id="analysisForecast">¥0</strong>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h2>月別収入一覧</h2>
+    <div id="analysisTable" class="table-wrap"></div>
+  </div>
+
+  <div class="card">
+    <h2>直近3か月の平均収入</h2>
+    <div id="averageTable" class="table-wrap"></div>
+  </div>
+
+  <div class="card">
+    <h2>追加勤務シミュレーター</h2>
+
+    <div class="form-grid">
+
+      <div>
+        <label>時給</label>
+        <input type="number" id="simRate" min="0">
+      </div>
+
+      <div>
+        <label>1回の勤務時間</label>
+        <input type="number" id="simHours" min="0" step="0.25">
+      </div>
+
+      <div>
+        <label>1回の交通費</label>
+        <input type="number" id="simTravel" min="0">
+      </div>
+
+      <div>
+        <label>追加勤務回数</label>
+        <input type="number" id="simCount" min="0">
+      </div>
+
+    </div>
+
+    <div class="preview">
+      <div>
+        <span>追加収入</span>
+        <strong id="simIncome">¥0</strong>
+      </div>
+      <div>
+        <span>追加後の年間収入</span>
+        <strong id="simAnnual">¥0</strong>
+      </div>
+    </div>
+
+    <p id="simResult" class="muted"></p>
+  </div>
+
+</section>
+
+<section id="leave" class="page">
+
+  <div class="stats-grid">
+    <div class="card stat">
+      <span>有効な付与日数</span>
+      <strong id="leaveGranted">0日</strong>
+    </div>
+    <div class="card stat">
+      <span>使用済み日数</span>
+      <strong id="leaveUsed">0日</strong>
+    </div>
+    <div class="card stat">
+      <span>残日数</span>
+      <strong id="leaveRemaining">0日</strong>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>有給付与の登録</h2>
+
+    <div class="form-grid">
+      <div>
+        <label>付与日</label>
+        <input type="date" id="leaveDate">
+      </div>
+      <div>
+        <label>付与日数</label>
+        <input type="number" id="leaveDays" min="0" step="0.5">
+      </div>
+      <div>
+        <label>有効期限</label>
+        <input type="date" id="leaveExpiry">
+      </div>
+    </div>
+
+    <button class="primary" id="addLeave">付与日数を登録</button>
+  </div>
+
+  <div class="card">
+    <h2>有給付与履歴</h2>
+    <div id="leaveHistory"></div>
+  </div>
+
+  <div class="card">
+    <h2>有給使用履歴</h2>
+    <div id="leaveUsage"></div>
+  </div>
+
+</section>
+
+<!-- 設定 -->
+
+<section id="settings" class="page">
+
+  <div class="card">
+    <h2>基本設定</h2>
+
+    <label>勤務先名称</label>
+    <input type="text" id="settingWorkplace" placeholder="任意">
+
+    <div class="form-grid">
+
+      <div>
+        <label>平日時給</label>
+        <input type="number" id="settingWeekdayRate" min="0">
+      </div>
+
+      <div>
+        <label>土日時給</label>
+        <input type="number" id="settingWeekendRate" min="0">
+      </div>
+
+      <div>
+        <label>給与締め日</label>
+        <select id="settingClosing">
+          <option value="end">月末</option>
+          <option value="10">10日</option>
+          <option value="15">15日</option>
+          <option value="20">20日</option>
+          <option value="25">25日</option>
+        </select>
+      </div>
+
+      <div>
+        <label>支給月</label>
+        <select id="settingPayOffset">
+          <option value="0">締め日と同じ月</option>
+          <option value="1">翌月</option>
+          <option value="2">翌々月</option>
+        </select>
+      </div>
+
+      <div>
+        <label>給与支給日</label>
+        <input type="number" id="settingPayDay" min="1" max="31">
+      </div>
+
+      <div>
+        <label>週の開始曜日</label>
+        <select id="settingWeekStart">
+          <option value="0">日曜日</option>
+          <option value="1">月曜日</option>
+        </select>
+      </div>
+
+      <div>
+        <label>時間外割増率（%）</label>
+        <input type="number" id="settingOvertime" min="0">
+      </div>
+
+    </div>
+
+    <label class="check-label">
+      <input type="checkbox" id="settingOvertimeEnabled">
+      1日8時間を超える部分の割増賃金を概算する
+    </label>
+
+    <button class="primary" id="saveBasicSettings">基本設定を保存</button>
+  </div>
+
+  <div class="card">
+    <h2>収入目標・上限設定</h2>
+    <p class="muted">空欄または0の場合は上限を設定しません。</p>
+
+    <div class="form-grid">
+
+      <div>
+        <label>年間収入目標</label>
+        <input type="number" id="settingGoal" min="0">
+      </div>
+
+      <div>
+        <label>年間収入上限</label>
+        <input type="number" id="settingAnnualLimit" min="0">
+      </div>
+
+      <div>
+        <label>月間収入上限</label>
+        <input type="number" id="settingMonthlyLimit" min="0">
+      </div>
+
+      <div>
+        <label>週間勤務時間上限</label>
+        <input type="number" id="settingWeeklyLimit" min="0" step="0.5">
+      </div>
+
+    </div>
+
+    <label class="check-label">
+      <input type="checkbox" id="settingAverageWarning">
+      3か月平均の超過を警告する
+    </label>
+
+    <label class="check-label">
+      <input type="checkbox" id="settingConsecutiveWarning">
+      3か月連続超過を警告する
+    </label>
+
+    <button class="primary" id="saveLimitSettings">目標・上限を保存</button>
+  </div>
+
+  <div class="card">
+    <h2>基本シフトの設定</h2>
+    <p class="muted">
+      曜日ごとの勤務条件を設定し、指定期間に適用します。
+      個別に編集した日は上書きしません。
+    </p>
+
+    <div class="form-grid">
+      <div>
+        <label>適用開始日</label>
+        <input type="date" id="templateStart">
+      </div>
+      <div>
+        <label>適用終了日</label>
+        <input type="date" id="templateEnd">
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>曜日</th>
+            <th>勤務</th>
+            <th>実働時間</th>
+            <th>時給</th>
+            <th>交通費</th>
+          </tr>
+        </thead>
+        <tbody id="templateTable"></tbody>
+      </table>
+    </div>
+
+    <button class="primary" id="applyTemplate">
+      指定期間に基本シフトを適用
+    </button>
+
+  </div>
+
+  <div class="card">
+    <h2>データ管理</h2>
+
+    <div class="actions">
+      <button id="exportButton">バックアップ</button>
+      <button id="importButton">データ復元</button>
+      <button class="danger" id="resetButton">全データ削除</button>
+    </div>
+
+    <input type="file" id="importFile" accept=".json" hidden>
+
+    <p class="muted">
+      データは利用中のブラウザ内に保存されます。
+      GitHubや外部サーバーには送信されません。
+      別端末への移行にはバックアップを使用してください。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>注意事項</h2>
+    <p class="muted">
+      本サイトは給与・勤務時間の概算管理ツールです。
+      税金や社会保険の加入・扶養認定を保証するものではありません。
+      上限は勤務先や保険者の規定に従って設定してください。
+      給与明細の金額を優先し、端数処理や割増賃金の差額は
+      実際の給与明細で調整してください。
+    </p>
+  </div>
+
+</section>
+
+<footer>Shift Balance — Personal Income Manager</footer>
+
+</main>
+
+<dialog id="shiftDialog">
+  <div class="section-header">
+    <h2 id="shiftTitle">勤務編集</h2>
+    <button data-close="shiftDialog">×</button>
+  </div>
+
+  <label>勤務区分</label>
+  <select id="shiftType">
+    <option value="work">通常勤務</option>
+    <option value="help">ヘルプ</option>
+    <option value="special">特別勤務</option>
+    <option value="paid">有給休暇</option>
+    <option value="off">休み</option>
+  </select>
+
+  <div class="form-grid">
+
+    <div>
+      <label>基本勤務時間（時間）</label>
+      <input type="number" id="shiftHours" min="0" max="24" step="0.25">
+    </div>
+
+    <div>
+      <label>基本勤務時間（追加の分）</label>
+      <input type="number" id="shiftMinutes" min="0" max="59">
+    </div>
+
+    <div>
+      <label>早出（分）</label>
+      <input type="number" id="shiftEarly" min="0" max="10">
+    </div>
+
+    <div>
+      <label>残業（分）</label>
+      <input type="number" id="shiftLate" min="0">
+    </div>
+
+    <div>
+      <label>時給</label>
+      <input type="number" id="shiftRate" min="0">
+    </div>
+
+    <div>
+      <label>交通費</label>
+      <input type="number" id="shiftTravel" min="0">
+    </div>
+
+    <div>
+      <label>追加手当・割増調整額</label>
+      <input type="number" id="shiftExtra">
+    </div>
+
+    <div>
+      <label>有給使用日数</label>
+      <input type="number" id="shiftLeaveDays" min="0" max="1" step="0.5">
+    </div>
+
+  </div>
+
+  <label>メモ</label>
+  <textarea id="shiftMemo"></textarea>
+
+  <label class="check-label">
+    <input type="checkbox" id="shiftActual">
+    実績として記録する
+  </label>
+
+  <div class="preview">
+    <div>
+      <span>給与対象時間</span>
+      <strong id="shiftPreviewHours">0時間</strong>
+    </div>
+    <div>
+      <span>収入見込み</span>
+      <strong id="shiftPreviewIncome">¥0</strong>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="saveShift">保存</button>
+    <button class="danger" id="setShiftOff">休みにする</button>
+    <button id="restoreShift">基本シフトに戻す</button>
+  </div>
+</dialog>
+
+<dialog id="rangeDialog">
+
+  <div class="section-header">
+    <h2>期間指定で休む</h2>
+    <button data-close="rangeDialog">×</button>
+  </div>
+
+  <label>開始日</label>
+  <input type="date" id="rangeStart">
+
+  <label>終了日</label>
+  <input type="date" id="rangeEnd">
+
+  <label>理由・メモ</label>
+  <input type="text" id="rangeMemo" placeholder="試験・旅行など">
+
+  <button class="primary" id="saveRangeOff">休みを登録</button>
+
+</dialog>
+
+<div id="toast" role="status"></div>
+
+</body>
+</html>
